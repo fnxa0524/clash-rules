@@ -441,6 +441,13 @@ function buildRules() {
     "IP-CIDR,172.16.0.0/12,DIRECT,no-resolve",
     "IP-CIDR,192.168.0.0/16,DIRECT,no-resolve",
 
+    // UU 远程：走代理会被拦截，强制直连（2026-12-11 实测）。
+    "PROCESS-NAME,UURemoteServer,DIRECT",
+    "PROCESS-NAME,UURemote,DIRECT",
+    "DOMAIN-SUFFIX,nrd.nie.163.com,DIRECT",
+    "DOMAIN-SUFFIX,mumu.163.com,DIRECT",
+    "DOMAIN-SUFFIX,nie.netease.com,DIRECT",
+
     // BilldDesk 直播台：国内服务，强制直连（2026-12-11 用户指定）。
     "DOMAIN-SUFFIX,hsslive.cn,DIRECT",
 
