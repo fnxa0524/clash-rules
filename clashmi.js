@@ -1,15 +1,16 @@
 /*
  * Clash Mi / Mihomo｜节点 DNS 兼容与 DoH 修订版
- * 版本：2026.11.05-node-dns-doh-x-v1
+ * 版本：2026.12.11-clash-client-v1（原 2026.11.05-node-dns-doh-x-v1，2026-12-11 适配 Clash-Client）
  *
  * 设计原则：
  * - 机场提供节点及其必需的节点 DNS；普通网站策略由脚本接管；
  * - 本脚本接管策略组、DNS、rule-providers、rules；
- * - TUN 由各端 Clash Mi 本地设置管理，本脚本不写 tun；
+ * - TUN 由各端本地设置管理，本脚本不写 tun；
+ * - 2026-12-11 适配：规则集改 raw 直链（不用 CDN 缓存链接）；补红果剧集组（与小火箭 V4.7 一致，默认走代理）。
  * - 未经实机验收，不得作为生产配置。
  */
 
-var TEMPLATE_VERSION = "2026.11.05-node-dns-doh-x-v1";
+var TEMPLATE_VERSION = "2026.12.11-clash-client-v1";
 
 // =========================
 // 可调参数
@@ -38,8 +39,8 @@ var REGION_RE = {
 };
 
 var INFO_RE = "(剩余|剩餘|流量|到期|官网|官網|套餐|重置|公告|客服|订阅|訂閱|机场|機場|工单|工單|邀请|邀請|返利|通知|频道|頻道|Traffic|Expire|Remaining|Reset|Subscribe|Subscription|Official|Website|Channel|Author|Email)";
-var MRS_BASE = "https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/";
-var FAKEIP_FILTER_URL = "https://testingcf.jsdelivr.net/gh/wwqgtxx/clash-rules@release/fakeip-filter.mrs";
+var MRS_BASE = "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/";
+var FAKEIP_FILTER_URL = "https://raw.githubusercontent.com/wwqgtxx/clash-rules/release/fakeip-filter.mrs";
 
 function uniq(arr) {
   var out = [];
@@ -521,9 +522,25 @@ function buildRules() {
     "DOMAIN-SUFFIX,toutiaocloud.com,🏢 飞书办公",
     "RULE-SET,feishu-domain,🏢 飞书办公",
 
+    // 红果剧集 / 抖音：与小火箭 V4.7 一致，默认走代理（2026-12-11 从公司内容移出并补齐）。
+    "DOMAIN-SUFFIX,fqnovel.com,🍅 红果剧集",
+    "DOMAIN-SUFFIX,zijieapi.com,🍅 红果剧集",
+    "DOMAIN-SUFFIX,qznovelvod.com,🍅 红果剧集",
+    "DOMAIN-SUFFIX,snssdk.com,🍅 红果剧集",
+    "DOMAIN-SUFFIX,byteimg.com,🍅 红果剧集",
+    "DOMAIN-SUFFIX,bytecdn.cn,🍅 红果剧集",
+    "DOMAIN-SUFFIX,douyin.com,🍅 红果剧集",
+    "DOMAIN-SUFFIX,iesdouyin.com,🍅 红果剧集",
+    "DOMAIN-SUFFIX,douyincdn.com,🍅 红果剧集",
+    "DOMAIN-SUFFIX,douyinpic.com,🍅 红果剧集",
+    "DOMAIN-SUFFIX,douyinstatic.com,🍅 红果剧集",
+    "DOMAIN-SUFFIX,douyinvod.com,🍅 红果剧集",
+    "DOMAIN-SUFFIX,idouyinvod.com,🍅 红果剧集",
+    "DOMAIN-KEYWORD,douyin,🍅 红果剧集",
+    "RULE-SET,douyin-domain,🍅 红果剧集",
+
     // 公司内容：公司网络实测被拦截域名（2026-08-09）。
     // 默认 DIRECT（家/其他网络正常直连）；到公司网络手动把组切到 🌐 代理访问 绕过拦截。
-    "DOMAIN-SUFFIX,snssdk.com,💼 公司内容",
     "DOMAIN-SUFFIX,mail.qq.com,💼 公司内容",
     "DOMAIN-SUFFIX,qqmail.com,💼 公司内容",
     "DOMAIN-SUFFIX,foxmail.com,💼 公司内容",
@@ -534,22 +551,11 @@ function buildRules() {
     "DOMAIN-SUFFIX,mail.163.com,💼 公司内容",
     "DOMAIN-SUFFIX,mail.aliyun.com,💼 公司内容",
     "DOMAIN-KEYWORD,qqmail,💼 公司内容",
-    "DOMAIN-SUFFIX,douyin.com,💼 公司内容",
-    "DOMAIN-SUFFIX,iesdouyin.com,💼 公司内容",
-    "DOMAIN-SUFFIX,douyincdn.com,💼 公司内容",
-    "DOMAIN-SUFFIX,douyinpic.com,💼 公司内容",
-    "DOMAIN-SUFFIX,douyinstatic.com,💼 公司内容",
-    "DOMAIN-SUFFIX,douyinvod.com,💼 公司内容",
-    "DOMAIN-SUFFIX,idouyinvod.com,💼 公司内容",
     "DOMAIN-SUFFIX,pstatp.com,💼 公司内容",
     "DOMAIN-SUFFIX,toutiao.com,💼 公司内容",
     "DOMAIN-SUFFIX,ixigua.com,💼 公司内容",
     "DOMAIN-SUFFIX,ixiguavideo.com,💼 公司内容",
     "DOMAIN-SUFFIX,bilibili.com,💼 公司内容",
-    "DOMAIN-KEYWORD,douyin,💼 公司内容",
-    "RULE-SET,douyin-domain,💼 公司内容",
-    "DOMAIN-SUFFIX,bytecdn.cn,💼 公司内容",
-    "DOMAIN-SUFFIX,byteimg.com,💼 公司内容",
 
     // App Store 定向验证：Apple CN 集合与通用 Apple 集合均进入苹果服务组，
     // 以便一个“🍎 苹果服务”选择覆盖两类 Apple 请求；Microsoft CN 仍保持直连。
@@ -766,6 +772,7 @@ function main(config) {
   push({ name: "💰 金融证券", type: "select", proxies: ["DIRECT", "🚀 策略选择"] });
   push({ name: "🍎 苹果服务", type: "select", proxies: ["DIRECT", "🚀 策略选择"] });
   push({ name: "☁️ 微软服务", type: "select", proxies: ["DIRECT", "🚀 策略选择"] });
+  push({ name: "🍅 红果剧集", type: "select", proxies: ["🌐 代理访问", "DIRECT", "💼 公司内容"] });
 
   var videoChoices = [];
   addExisting(videoChoices, "📺 日本均衡");
