@@ -125,9 +125,9 @@ function sanitizeRealityNodes(config) {
       delete opts['short-id'];
       continue;
     }
-    // JSON.stringify 生成带双引号的字符串；YamlWriter 会把它写成 YAML 双引号字符串。
-    // Clash Mi 下游 Mihomo YAML 解码后得到原始 short-id 字符串，而不是数值。
-    opts['short-id'] = JSON.stringify(shortId);
+    // Clash-Client 直接把配置对象交给 Mihomo 解析，short-id 保持纯字符串；
+    // 原 Clash Mi 版用 JSON.stringify 包引号的写法在这里会让值带上引号字符而非法。
+    opts['short-id'] = shortId;
   }
 }
 
