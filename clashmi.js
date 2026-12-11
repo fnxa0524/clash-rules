@@ -1,16 +1,17 @@
 /*
  * Clash Mi / Mihomo｜节点 DNS 兼容与 DoH 修订版
- * 版本：2026.12.11-clash-client-v1（原 2026.11.05-node-dns-doh-x-v1，2026-12-11 适配 Clash-Client）
+ * 版本：2026.12.11-clash-client-v2（原 2026.11.05-node-dns-doh-x-v1，2026-12-11 适配 Clash-Client）
  *
  * 设计原则：
  * - 机场提供节点及其必需的节点 DNS；普通网站策略由脚本接管；
  * - 本脚本接管策略组、DNS、rule-providers、rules；
  * - TUN 由各端本地设置管理，本脚本不写 tun；
  * - 2026-12-11 适配：规则集改 raw 直链（不用 CDN 缓存链接）；补红果剧集组（与小火箭 V4.7 一致，默认走代理）。
+ * - 2026-12-11 v2：分组对齐小火箭（统一出口总控、业务组默认跟统一出口）；地区/运营商按节点名+服务器地址匹配。
  * - 未经实机验收，不得作为生产配置。
  */
 
-var TEMPLATE_VERSION = "2026.12.11-clash-client-v1";
+var TEMPLATE_VERSION = "2026.12.11-clash-client-v2";
 
 // =========================
 // 可调参数
@@ -96,6 +97,56 @@ function hasAnyRegion(name) {
   return regexMatch(name, REGION_RE.HK) || regexMatch(name, REGION_RE.JP) ||
     regexMatch(name, REGION_RE.KR) || regexMatch(name, REGION_RE.US) ||
     regexMatch(name, REGION_RE.SG) || regexMatch(name, REGION_RE.TW);
+}
+
+// 运营商与地区代码：节点名没字样时，用服务器地址/SNI 里的代码段匹配（如 hk01、jp-tokyo、ct 段）。
+var ISP_RE = {
+  CT: "(电信|電信)",
+  CM: "(移动|移動)",
+  CU: "(联通|聯通)"
+};
+var REGION_CODES = {
+  HK: ["hk", "hkg"],
+  JP: ["jp", "jpn", "nrt", "hnd", "kix", "cts", "fuk", "tokyo", "osaka", "japan"],
+  KR: ["kr", "kor", "icn", "seoul", "korea"],
+  US: ["us", "usa", "lax", "sjc", "sfo", "sea", "jfk", "ord", "dfw", "iad", "atl", "mia", "chicago", "seattle", "dallas"],
+  SG: ["sg", "sgp", "sin", "xsp", "singapore"],
+  TW: ["tw", "twn", "tpe", "tsa", "khh", "taipei", "taiwan"]
+};
+var ISP_CODES = {
+  CT: ["ct", "telecom"],
+  CM: ["cm", "cmcc", "mobile"],
+  CU: ["cu", "cucc", "unicom"]
+};
+
+function nodeInfos(config) {
+  var proxies = Array.isArray(config.proxies) ? config.proxies : [];
+  var out = [];
+  var seen = {};
+  for (var i = 0; i < proxies.length; i++) {
+    var p = proxies[i] || {};
+    var name = p.name;
+    if (!name || typeof name !== "string" || seen[name]) continue;
+    if (regexMatch(name, INFO_RE)) continue;
+    seen[name] = true;
+    var text = [name, p.server || "", p.sni || "", p.servername || ""].join(" ");
+    out.push({ name: name, text: text });
+  }
+  return out;
+}
+
+function tokenSet(text) {
+  var parts = String(text || "").toLowerCase().split(/[^a-z]+/);
+  var out = {};
+  for (var i = 0; i < parts.length; i++) if (parts[i]) out[parts[i]] = true;
+  return out;
+}
+
+function matchKey(info, codes, re) {
+  if (re && regexMatch(info.name, re)) return true;
+  var tokens = tokenSet(info.text);
+  for (var i = 0; i < codes.length; i++) if (tokens[codes[i]]) return true;
+  return false;
 }
 
 function mergeExcludeFilter(oldValue, appendValue) {
@@ -452,8 +503,8 @@ function buildRules() {
     "DOMAIN-SUFFIX,hsslive.cn,DIRECT",
 
     // Emby：CF 线路与直连 CDN / IP 必须精确隔离；禁止宽泛 mobaiemby.site DIRECT。
-    "DOMAIN,a.mobaiemby.site,🎞️ Emby CF",
-    "DOMAIN,m.20269909.xyz,🎞️ Emby CF",
+    "DOMAIN,a.mobaiemby.site,🌐 代理访问",
+    "DOMAIN,m.20269909.xyz,🌐 代理访问",
     "DOMAIN,mygcdn.mobaiemby.site,DIRECT",
     "DOMAIN,mygcns.mobaiemby.site,DIRECT",
     "IP-CIDR,209.33.172.84/32,DIRECT,no-resolve",
@@ -588,18 +639,18 @@ function buildRules() {
     "RULE-SET,telegram-ip,📲 电报消息,no-resolve",
 
     // Google / GitHub / 其他海外开发和基础服务。
-    "RULE-SET,googlefcm-domain,🔎 Google",
-    "RULE-SET,google-domain,🔎 Google",
-    "RULE-SET,google-ip,🔎 Google,no-resolve",
-    "RULE-SET,github-domain,🐙 GitHub",
-    "RULE-SET,docker-domain,🐙 GitHub",
-    "RULE-SET,twitter-domain,🐦 Twitter-X",
-    "RULE-SET,twitter-ip,🐦 Twitter-X,no-resolve",
+    "RULE-SET,googlefcm-domain,🌐 代理访问",
+    "RULE-SET,google-domain,🌐 代理访问",
+    "RULE-SET,google-ip,🌐 代理访问,no-resolve",
+    "RULE-SET,github-domain,🌐 代理访问",
+    "RULE-SET,docker-domain,🌐 代理访问",
+    "RULE-SET,twitter-domain,🌐 代理访问",
+    "RULE-SET,twitter-ip,🌐 代理访问,no-resolve",
     "RULE-SET,steam-domain,🚀 策略选择",
     "RULE-SET,gfw-domain,🚀 策略选择",
 
     // 必须排在 Emby 精确规则和上述业务规则之后。
-    "RULE-SET,cloudflare,☁️ Cloudflare"
+    "RULE-SET,cloudflare,DIRECT"
   ];
 
   if (SETTINGS.blockAds) rules.push("RULE-SET,ads-domain,🛑 广告拦截");
@@ -678,20 +729,43 @@ function main(config) {
   normalizeProxyProviders(config);
 
   var providerPresent = hasProviders(config);
-  var allNodes = safeNodeNames(config);
-  var nodes = {
-    HK: filterNodes(allNodes, REGION_RE.HK),
-    JP: filterNodes(allNodes, REGION_RE.JP),
-    KR: filterNodes(allNodes, REGION_RE.KR),
-    US: filterNodes(allNodes, REGION_RE.US),
-    SG: filterNodes(allNodes, REGION_RE.SG),
-    TW: filterNodes(allNodes, REGION_RE.TW),
-    OTHER: []
-  };
+  var infos = nodeInfos(config);
+  var allNodes = [];
+  for (var ai = 0; ai < infos.length; ai++) allNodes.push(infos[ai].name);
 
-  for (var oi = 0; oi < allNodes.length; oi++) {
-    if (!hasAnyRegion(allNodes[oi])) nodes.OTHER.push(allNodes[oi]);
+  var regionDefs = [
+    { key: "JP", label: "🇯🇵 日本" },
+    { key: "SG", label: "🇸🇬 新加坡" },
+    { key: "US", label: "🇺🇸 美国" },
+    { key: "HK", label: "🇭🇰 香港" },
+    { key: "TW", label: "🇹🇼 台湾" },
+    { key: "KR", label: "🇰🇷 韩国" }
+  ];
+  var ispDefs = [
+    { key: "CT", label: "📡 电信优先" },
+    { key: "CM", label: "📡 移动优先" },
+    { key: "CU", label: "📡 联通优先" }
+  ];
+
+  function membersOf(codes, re) {
+    var out = [];
+    for (var i = 0; i < infos.length; i++) if (matchKey(infos[i], codes, re)) out.push(infos[i].name);
+    return out;
   }
+
+  var matched = {};
+  var regionMembers = {};
+  for (var ri = 0; ri < regionDefs.length; ri++) {
+    regionMembers[regionDefs[ri].key] = membersOf(REGION_CODES[regionDefs[ri].key], REGION_RE[regionDefs[ri].key]);
+    for (var rj = 0; rj < regionMembers[regionDefs[ri].key].length; rj++) matched[regionMembers[regionDefs[ri].key][rj]] = true;
+  }
+  var ispMembers = {};
+  for (var ii = 0; ii < ispDefs.length; ii++) {
+    ispMembers[ispDefs[ii].key] = membersOf(ISP_CODES[ispDefs[ii].key], ISP_RE[ispDefs[ii].key]);
+    for (var ij = 0; ij < ispMembers[ispDefs[ii].key].length; ij++) matched[ispMembers[ispDefs[ii].key][ij]] = true;
+  }
+  var otherNodes = [];
+  for (var oi = 0; oi < allNodes.length; oi++) if (!matched[allNodes[oi]]) otherNodes.push(allNodes[oi]);
 
   var groups = [];
   var exists = {};
@@ -702,134 +776,103 @@ function main(config) {
   function addExisting(arr, name) {
     if (exists[name]) addIf(arr, name);
   }
+  function baseChoices() {
+    var arr = ["🎛️ 统一出口", "♻️ 全局优先"];
+    for (var i = 0; i < regionDefs.length; i++) addExisting(arr, regionDefs[i].label);
+    for (var j = 0; j < ispDefs.length; j++) addExisting(arr, ispDefs[j].label);
+    addExisting(arr, "🌐 其他节点");
+    addIf(arr, "🫴 手动选择");
+    return arr;
+  }
 
-  // 全局节点池：若是 Provider 型机场，由 include-all-providers 在运行时吸收节点。
-  push(fallbackGroup("🔁 全局故障切换", allNodes, providerPresent, null, INFO_RE));
-  push(urlTestGroup("♻️ 全局自动", allNodes, providerPresent, null, INFO_RE));
+  // 基础组：全局优先 + 地区 + 运营商 + 其他节点 + 手动选择（对齐小火箭分组）。
+  // inline 订阅没有该类节点且没有 Provider 时，不生成空组。
+  push(urlTestGroup("♻️ 全局优先", allNodes, providerPresent, null, INFO_RE));
+  for (var gi = 0; gi < regionDefs.length; gi++) {
+    var rd = regionDefs[gi];
+    if (!providerPresent && regionMembers[rd.key].length === 0) continue;
+    push(fallbackGroup(rd.label, regionMembers[rd.key], providerPresent, REGION_RE[rd.key], INFO_RE));
+  }
+  for (var gj = 0; gj < ispDefs.length; gj++) {
+    var idf = ispDefs[gj];
+    if (!providerPresent && ispMembers[idf.key].length === 0) continue;
+    push(fallbackGroup(idf.label, ispMembers[idf.key], providerPresent, ISP_RE[idf.key], INFO_RE));
+  }
+  var otherExclude = INFO_RE + "|" + REGION_RE.HK + "|" + REGION_RE.JP + "|" + REGION_RE.KR + "|" + REGION_RE.US + "|" + REGION_RE.SG + "|" + REGION_RE.TW + "|" + ISP_RE.CT + "|" + ISP_RE.CM + "|" + ISP_RE.CU;
+  if (providerPresent || otherNodes.length > 0) {
+    push(fallbackGroup("🌐 其他节点", otherNodes, providerPresent, null, otherExclude));
+  }
   push(selectNodeGroup("🫴 手动选择", [], allNodes, providerPresent, null, INFO_RE));
 
-  var regionDefs = [
-    { key: "HK", label: "🇭🇰 香港", stable: "🇭🇰 香港稳定", auto: "🇭🇰 香港自动测速" },
-    { key: "JP", label: "🇯🇵 日本", stable: "🇯🇵 日本稳定", auto: "🇯🇵 日本自动测速" },
-    { key: "KR", label: "🇰🇷 韩国", stable: "🇰🇷 韩国稳定", auto: "🇰🇷 韩国自动测速" },
-    { key: "US", label: "🇺🇸 美国", stable: "🇺🇸 美国稳定", auto: "🇺🇸 美国自动测速" },
-    { key: "SG", label: "🇸🇬 新加坡", stable: "🇸🇬 新加坡稳定", auto: "🇸🇬 新加坡自动测速" },
-    { key: "TW", label: "🇹🇼 台湾", stable: "🇹🇼 台湾稳定", auto: "🇹🇼 台湾自动测速" }
-  ];
+  // 总控组：改这里一个地方，下面业务组跟着变（与小火箭一致）。
+  var masterChoices = ["♻️ 全局优先"];
+  for (var mi = 0; mi < regionDefs.length; mi++) addExisting(masterChoices, regionDefs[mi].label);
+  for (var mj = 0; mj < ispDefs.length; mj++) addExisting(masterChoices, ispDefs[mj].label);
+  addExisting(masterChoices, "🌐 其他节点");
+  addIf(masterChoices, "🫴 手动选择");
+  push({ name: "🎛️ 统一出口", type: "select", proxies: masterChoices });
 
-  // inline 订阅没有该地区且没有 Provider 时，不生成空 fallback / url-test 组。
-  for (var ri = 0; ri < regionDefs.length; ri++) {
-    var d = regionDefs[ri];
-    if (!providerPresent && nodes[d.key].length === 0) continue;
-    push(fallbackGroup(d.stable, nodes[d.key], providerPresent, REGION_RE[d.key], INFO_RE));
-    push(urlTestGroup(d.auto, nodes[d.key], providerPresent, REGION_RE[d.key], INFO_RE));
-    push(selectNodeGroup(d.label, [d.stable, d.auto], nodes[d.key], providerPresent, REGION_RE[d.key], INFO_RE));
-  }
-
-  var otherExclude = INFO_RE + "|" + REGION_RE.HK + "|" + REGION_RE.JP + "|" + REGION_RE.KR + "|" + REGION_RE.US + "|" + REGION_RE.SG + "|" + REGION_RE.TW;
-  if (providerPresent || nodes.OTHER.length > 0) {
-    push(fallbackGroup("🌐 其他节点稳定", nodes.OTHER, providerPresent, null, otherExclude));
-    push(urlTestGroup("🌐 其他节点自动测速", nodes.OTHER, providerPresent, null, otherExclude));
-    push(selectNodeGroup("🌐 其他节点", ["🌐 其他节点稳定", "🌐 其他节点自动测速"], nodes.OTHER, providerPresent, null, otherExclude));
-  }
-
-  // 地区稳定优先顺序严格继承历史习惯：日本 → 新加坡 → 美国 → 香港 → 台湾 → 韩国。
-  var proxyChoices = [];
-  addExisting(proxyChoices, "🇯🇵 日本稳定");
-  addExisting(proxyChoices, "🇸🇬 新加坡稳定");
-  addExisting(proxyChoices, "🇺🇸 美国稳定");
-  addExisting(proxyChoices, "🇭🇰 香港稳定");
-  addExisting(proxyChoices, "🇹🇼 台湾稳定");
-  addExisting(proxyChoices, "🇰🇷 韩国稳定");
-  addExisting(proxyChoices, "🌐 其他节点稳定");
-  addIf(proxyChoices, "🔁 全局故障切换");
-  addIf(proxyChoices, "♻️ 全局自动");
-  addIf(proxyChoices, "🫴 手动选择");
-  push({ name: "🌐 代理访问", type: "select", proxies: proxyChoices });
+  // 业务组：默认走统一出口。
+  push({ name: "🌐 代理访问", type: "select", proxies: baseChoices() });
   push({ name: "🚀 策略选择", type: "select", proxies: ["🌐 代理访问", "DIRECT"] });
   push({ name: "🐟 漏网之鱼", type: "select", proxies: ["🌐 代理访问", "DIRECT"] });
-  push({ name: "🎯 国内直连", type: "select", proxies: ["DIRECT", "🚀 策略选择"] });
-  var dnsChoices = ["🌐 代理访问"];
-  addExisting(dnsChoices, "🇯🇵 日本稳定");
-  addExisting(dnsChoices, "🇸🇬 新加坡稳定");
-  addExisting(dnsChoices, "🇺🇸 美国稳定");
-  addIf(dnsChoices, "🫴 手动选择");
-  push({ name: "🛡️ DNS防泄露", type: "select", proxies: dnsChoices });
-  push({ name: "☁️ Cloudflare", type: "select", proxies: ["DIRECT", "🌐 代理访问", "🫴 手动选择"] });
-  push({ name: "🛑 广告拦截", type: "select", proxies: ["REJECT", "DIRECT"] });
 
-  // 视频的地区均衡组仅在该地区有内联节点或可从 Provider 动态吸收时创建。
-  if (exists["🇯🇵 日本稳定"]) push(loadBalanceGroup("📺 日本均衡", nodes.JP, providerPresent, REGION_RE.JP, INFO_RE));
-  if (exists["🇸🇬 新加坡稳定"]) push(loadBalanceGroup("📺 新加坡均衡", nodes.SG, providerPresent, REGION_RE.SG, INFO_RE));
-
-  var aiChoices = [];
-  addExisting(aiChoices, "🇺🇸 美国稳定");
-  addExisting(aiChoices, "🇸🇬 新加坡稳定");
+  var aiChoices = ["🎛️ 统一出口"];
+  addExisting(aiChoices, "🇺🇸 美国");
+  addExisting(aiChoices, "🇸🇬 新加坡");
   addIf(aiChoices, "🌐 代理访问");
   addIf(aiChoices, "🫴 手动选择");
   push({ name: "🤖 AI专属", type: "select", proxies: aiChoices });
 
-  var tiktokChoices = [];
-  addExisting(tiktokChoices, "🇯🇵 日本稳定");
-  addExisting(tiktokChoices, "🇸🇬 新加坡稳定");
-  addExisting(tiktokChoices, "🇺🇸 美国稳定");
+  var tiktokChoices = ["🎛️ 统一出口"];
+  addExisting(tiktokChoices, "🇯🇵 日本");
+  addExisting(tiktokChoices, "🇸🇬 新加坡");
+  addExisting(tiktokChoices, "🇺🇸 美国");
   addIf(tiktokChoices, "🌐 代理访问");
   addIf(tiktokChoices, "🫴 手动选择");
   push({ name: "🌍 TikTok", type: "select", proxies: tiktokChoices });
 
-  push({ name: "🏢 飞书办公", type: "select", proxies: ["DIRECT", "🚀 策略选择"] });
-  push({ name: "💼 公司内容", type: "select", proxies: ["DIRECT", "🌐 代理访问", "🚀 策略选择"] });
-  push({ name: "💰 金融证券", type: "select", proxies: ["DIRECT", "🚀 策略选择"] });
-  push({ name: "🍎 苹果服务", type: "select", proxies: ["DIRECT", "🚀 策略选择"] });
-  push({ name: "☁️ 微软服务", type: "select", proxies: ["DIRECT", "🚀 策略选择"] });
-  push({ name: "🍅 红果剧集", type: "select", proxies: ["🌐 代理访问", "DIRECT", "💼 公司内容"] });
+  push({ name: "🍅 红果剧集", type: "select", proxies: ["🎛️ 统一出口", "🌐 代理访问", "DIRECT", "💼 公司内容"] });
+  push({ name: "🍎 苹果服务", type: "select", proxies: baseChoices().concat(["DIRECT"]) });
+  push({ name: "☁️ 微软服务", type: "select", proxies: baseChoices().concat(["DIRECT"]) });
 
-  var videoChoices = [];
-  addExisting(videoChoices, "📺 日本均衡");
-  addExisting(videoChoices, "📺 新加坡均衡");
-  addExisting(videoChoices, "🇯🇵 日本稳定");
-  addExisting(videoChoices, "🇸🇬 新加坡稳定");
-  addExisting(videoChoices, "🇺🇸 美国稳定");
+  var videoChoices = ["🎛️ 统一出口"];
+  addExisting(videoChoices, "🇯🇵 日本");
+  addExisting(videoChoices, "🇸🇬 新加坡");
+  addExisting(videoChoices, "🇺🇸 美国");
   addIf(videoChoices, "🌐 代理访问");
   addIf(videoChoices, "DIRECT");
   push({ name: "📺 视频服务", type: "select", proxies: videoChoices });
 
-  var mediaChoices = [];
-  addExisting(mediaChoices, "🇸🇬 新加坡稳定");
-  addExisting(mediaChoices, "🇯🇵 日本稳定");
-  addExisting(mediaChoices, "🇺🇸 美国稳定");
-  addExisting(mediaChoices, "🇭🇰 香港稳定");
-  addExisting(mediaChoices, "🇹🇼 台湾稳定");
-  addExisting(mediaChoices, "🇰🇷 韩国稳定");
+  var mediaChoices = ["🎛️ 统一出口"];
+  addExisting(mediaChoices, "🇸🇬 新加坡");
+  addExisting(mediaChoices, "🇯🇵 日本");
+  addExisting(mediaChoices, "🇺🇸 美国");
+  addExisting(mediaChoices, "🇭🇰 香港");
+  addExisting(mediaChoices, "🇹🇼 台湾");
+  addExisting(mediaChoices, "🇰🇷 韩国");
   addIf(mediaChoices, "🌐 代理访问");
   push({ name: "🎬 流媒体稳定", type: "select", proxies: mediaChoices });
 
-  var embyChoices = ["🎬 流媒体稳定", "🌐 代理访问"];
-  addExisting(embyChoices, "🇯🇵 日本稳定");
-  addExisting(embyChoices, "🇸🇬 新加坡稳定");
-  addExisting(embyChoices, "🇺🇸 美国稳定");
-  addIf(embyChoices, "DIRECT");
-  push({ name: "🎞️ Emby CF", type: "select", proxies: embyChoices });
-
-  var telegramChoices = [];
-  addExisting(telegramChoices, "🇯🇵 日本稳定");
-  addExisting(telegramChoices, "🇸🇬 新加坡稳定");
-  addExisting(telegramChoices, "🇺🇸 美国稳定");
-  addExisting(telegramChoices, "🇭🇰 香港稳定");
-  addExisting(telegramChoices, "🇹🇼 台湾稳定");
-  addExisting(telegramChoices, "🇰🇷 韩国稳定");
+  var telegramChoices = ["🎛️ 统一出口"];
+  for (var ti = 0; ti < regionDefs.length; ti++) addExisting(telegramChoices, regionDefs[ti].label);
   addIf(telegramChoices, "🌐 代理访问");
   push({ name: "📲 电报消息", type: "select", proxies: telegramChoices });
 
-  // X 独立出口；美国稳定优先，但不硬编码机场特定节点名。
-  var twitterChoices = [];
-  addExisting(twitterChoices, "🇺🇸 美国稳定");
-  addIf(twitterChoices, "🫴 手动选择");
-  addIf(twitterChoices, "🌐 代理访问");
-  push({ name: "🐦 Twitter-X", type: "select", proxies: twitterChoices });
+  // 直连组：飞书/金融/国内只走直连；公司内容默认直连、可切代理。
+  push({ name: "🏢 飞书办公", type: "select", proxies: ["DIRECT"] });
+  push({ name: "💼 公司内容", type: "select", proxies: ["DIRECT", "🌐 代理访问", "🎛️ 统一出口"] });
+  push({ name: "💰 金融证券", type: "select", proxies: ["DIRECT"] });
+  push({ name: "🎯 国内直连", type: "select", proxies: ["DIRECT"] });
 
-  push({ name: "🔎 Google", type: "select", proxies: ["🌐 代理访问", "🫴 手动选择"] });
-  push({ name: "🐙 GitHub", type: "select", proxies: ["🌐 代理访问", "🫴 手动选择"] });
+  // DNS 防泄露与广告拦截（JS 必须保留）。
+  var dnsChoices = ["🌐 代理访问"];
+  addExisting(dnsChoices, "🇯🇵 日本");
+  addExisting(dnsChoices, "🇸🇬 新加坡");
+  addExisting(dnsChoices, "🇺🇸 美国");
+  addIf(dnsChoices, "🫴 手动选择");
+  push({ name: "🛡️ DNS防泄露", type: "select", proxies: dnsChoices });
+  push({ name: "🛑 广告拦截", type: "select", proxies: ["REJECT", "DIRECT"] });
 
   // 接管机场策略、DNS、规则与规则集；保留机场节点与 proxy-providers。
   config["proxy-groups"] = groups;
