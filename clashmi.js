@@ -443,8 +443,10 @@ function buildRules() {
 
     // UU 远程：走代理会被拦截，强制直连（2026-12-11 实测）。
     "PROCESS-NAME,UURemoteServer,DIRECT",
+    "PROCESS-NAME,UURemote,DIRECT",
     "DOMAIN-SUFFIX,nrd.nie.163.com,DIRECT",
     "DOMAIN-SUFFIX,mumu.163.com,DIRECT",
+    "DOMAIN-SUFFIX,nie.netease.com,DIRECT",
 
     // Emby：CF 线路与直连 CDN / IP 必须精确隔离；禁止宽泛 mobaiemby.site DIRECT。
     "DOMAIN,a.mobaiemby.site,🎞️ Emby CF",
