@@ -1,6 +1,6 @@
 /*
  * Clash Mi / Mihomo｜节点 DNS 兼容与 DoH 修订版
- * 版本：2026.12.13-clash-client-v3.6（原 2026.11.05-node-dns-doh-x-v1，2026-12-11 适配 Clash-Client）
+ * 版本：2026.12.13-clash-client-v3.7（原 2026.11.05-node-dns-doh-x-v1，2026-12-11 适配 Clash-Client）
  *
  * 设计原则：
  * - 机场提供节点及其必需的节点 DNS；普通网站策略由脚本接管；
@@ -11,7 +11,7 @@
  * - 未经实机验收，不得作为生产配置。
  */
 
-var TEMPLATE_VERSION = "2026.12.13-clash-client-v3.6";
+var TEMPLATE_VERSION = "2026.12.13-clash-client-v3.7";
 
 // =========================
 // 可调参数
@@ -508,6 +508,20 @@ function buildRules() {
     "IP-CIDR,172.16.0.0/12,DIRECT,no-resolve",
     "IP-CIDR,192.168.0.0/16,DIRECT,no-resolve",
 
+    // 公司直连：飞书 / 微信等聊天软件、公司邮箱，全部锁直连（2026-12-13 用户定）。
+    "DOMAIN-SUFFIX,larksuite.com,🏢 公司直连",
+    "DOMAIN-SUFFIX,larksuitecdn.com,🏢 公司直连",
+    "DOMAIN-SUFFIX,feishu.cn,🏢 公司直连",
+    "DOMAIN-SUFFIX,feishucdn.com,🏢 公司直连",
+    "DOMAIN-SUFFIX,bdurl.net,🏢 公司直连",
+    "DOMAIN-SUFFIX,toutiaocloud.com,🏢 公司直连",
+    "RULE-SET,feishu-domain,🏢 公司直连",
+    "DOMAIN-SUFFIX,weixin.qq.com,🏢 公司直连",
+    "DOMAIN-SUFFIX,wx.qq.com,🏢 公司直连",
+    "DOMAIN-SUFFIX,wechat.com,🏢 公司直连",
+    "DOMAIN-SUFFIX,servicewechat.com,🏢 公司直连",
+    "DOMAIN-SUFFIX,mail.hithium.com,🏢 公司直连",
+
     // UU 远程：走代理会被拦截，强制直连（2026-12-11 实测）。
     "PROCESS-NAME,UURemoteServer,DIRECT",
     "PROCESS-NAME,UURemote,DIRECT",
@@ -618,19 +632,6 @@ function buildRules() {
     "DOMAIN-KEYWORD,byteoversea,🌍 TikTok",
     "RULE-SET,tiktok-domain,🌍 TikTok",
 
-    // 公司直连：飞书 / 微信等聊天软件、公司邮箱，全部锁直连（2026-12-13 用户定）。
-    "DOMAIN-SUFFIX,larksuite.com,🏢 公司直连",
-    "DOMAIN-SUFFIX,larksuitecdn.com,🏢 公司直连",
-    "DOMAIN-SUFFIX,feishu.cn,🏢 公司直连",
-    "DOMAIN-SUFFIX,feishucdn.com,🏢 公司直连",
-    "DOMAIN-SUFFIX,bdurl.net,🏢 公司直连",
-    "DOMAIN-SUFFIX,toutiaocloud.com,🏢 公司直连",
-    "RULE-SET,feishu-domain,🏢 公司直连",
-    "DOMAIN-SUFFIX,weixin.qq.com,🏢 公司直连",
-    "DOMAIN-SUFFIX,wx.qq.com,🏢 公司直连",
-    "DOMAIN-SUFFIX,wechat.com,🏢 公司直连",
-    "DOMAIN-SUFFIX,servicewechat.com,🏢 公司直连",
-    "DOMAIN-SUFFIX,mail.hithium.com,🏢 公司直连",
 
     // 国内 AI / 证书验证：直连。
     "DOMAIN-SUFFIX,deepseek.com,🎯 国内直连",
