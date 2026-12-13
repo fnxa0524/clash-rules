@@ -1,6 +1,6 @@
 /*
  * Clash Mi / Mihomo｜节点 DNS 兼容与 DoH 修订版
- * 版本：2026.12.13-clash-client-v3（原 2026.11.05-node-dns-doh-x-v1，2026-12-11 适配 Clash-Client）
+ * 版本：2026.12.13-clash-client-v3.1（原 2026.11.05-node-dns-doh-x-v1，2026-12-11 适配 Clash-Client）
  *
  * 设计原则：
  * - 机场提供节点及其必需的节点 DNS；普通网站策略由脚本接管；
@@ -11,7 +11,7 @@
  * - 未经实机验收，不得作为生产配置。
  */
 
-var TEMPLATE_VERSION = "2026.12.13-clash-client-v3";
+var TEMPLATE_VERSION = "2026.12.13-clash-client-v3.1";
 
 // =========================
 // 可调参数
@@ -503,8 +503,8 @@ function buildRules() {
     "DOMAIN-SUFFIX,hsslive.cn,DIRECT",
 
     // Emby：CF 线路与直连 CDN / IP 必须精确隔离；禁止宽泛 mobaiemby.site DIRECT。
-    "DOMAIN,a.mobaiemby.site,🌐 代理访问",
-    "DOMAIN,m.20269909.xyz,🌐 代理访问",
+    "DOMAIN,a.mobaiemby.site,🎛️ 统一出口",
+    "DOMAIN,m.20269909.xyz,🎛️ 统一出口",
     "DOMAIN,mygcdn.mobaiemby.site,DIRECT",
     "DOMAIN,mygcns.mobaiemby.site,DIRECT",
     "IP-CIDR,209.33.172.84/32,DIRECT,no-resolve",
@@ -660,15 +660,15 @@ function buildRules() {
     "RULE-SET,telegram-ip,📲 电报消息,no-resolve",
 
     // Google / GitHub / 其他海外开发和基础服务。
-    "RULE-SET,googlefcm-domain,🌐 代理访问",
-    "RULE-SET,google-domain,🌐 代理访问",
-    "RULE-SET,google-ip,🌐 代理访问,no-resolve",
-    "RULE-SET,github-domain,🌐 代理访问",
-    "RULE-SET,docker-domain,🌐 代理访问",
-    "RULE-SET,twitter-domain,🌐 代理访问",
-    "RULE-SET,twitter-ip,🌐 代理访问,no-resolve",
-    "RULE-SET,steam-domain,🚀 策略选择",
-    "RULE-SET,gfw-domain,🚀 策略选择",
+    "RULE-SET,googlefcm-domain,🎛️ 统一出口",
+    "RULE-SET,google-domain,🎛️ 统一出口",
+    "RULE-SET,google-ip,🎛️ 统一出口,no-resolve",
+    "RULE-SET,github-domain,🎛️ 统一出口",
+    "RULE-SET,docker-domain,🎛️ 统一出口",
+    "RULE-SET,twitter-domain,🎛️ 统一出口",
+    "RULE-SET,twitter-ip,🎛️ 统一出口,no-resolve",
+    "RULE-SET,steam-domain,🎛️ 统一出口",
+    "RULE-SET,gfw-domain,🎛️ 统一出口",
 
     // 必须排在 Emby 精确规则和上述业务规则之后。
     "RULE-SET,cloudflare,DIRECT"
@@ -834,14 +834,11 @@ function main(config) {
   push({ name: "🎛️ 统一出口", type: "select", proxies: masterChoices });
 
   // 业务组：默认走统一出口。
-  push({ name: "🌐 代理访问", type: "select", proxies: baseChoices() });
-  push({ name: "🚀 策略选择", type: "select", proxies: ["🌐 代理访问", "DIRECT"] });
-  push({ name: "🐟 漏网之鱼", type: "select", proxies: ["🌐 代理访问", "DIRECT"] });
+  push({ name: "🐟 漏网之鱼", type: "select", proxies: ["🎛️ 统一出口", "DIRECT"] });
 
   var aiChoices = ["🎛️ 统一出口"];
   addExisting(aiChoices, "🇺🇸 美国");
   addExisting(aiChoices, "🇸🇬 新加坡");
-  addIf(aiChoices, "🌐 代理访问");
   addIf(aiChoices, "🫴 手动选择");
   push({ name: "🤖 AI专属", type: "select", proxies: aiChoices });
 
@@ -849,7 +846,6 @@ function main(config) {
   addExisting(tiktokChoices, "🇯🇵 日本");
   addExisting(tiktokChoices, "🇸🇬 新加坡");
   addExisting(tiktokChoices, "🇺🇸 美国");
-  addIf(tiktokChoices, "🌐 代理访问");
   addIf(tiktokChoices, "🫴 手动选择");
   push({ name: "🌍 TikTok", type: "select", proxies: tiktokChoices });
 
@@ -860,7 +856,6 @@ function main(config) {
   addExisting(videoChoices, "🇯🇵 日本");
   addExisting(videoChoices, "🇸🇬 新加坡");
   addExisting(videoChoices, "🇺🇸 美国");
-  addIf(videoChoices, "🌐 代理访问");
   addIf(videoChoices, "DIRECT");
   push({ name: "📺 视频服务", type: "select", proxies: videoChoices });
 
@@ -871,22 +866,20 @@ function main(config) {
   addExisting(mediaChoices, "🇭🇰 香港");
   addExisting(mediaChoices, "🇹🇼 台湾");
   addExisting(mediaChoices, "🇰🇷 韩国");
-  addIf(mediaChoices, "🌐 代理访问");
   push({ name: "🎬 流媒体稳定", type: "select", proxies: mediaChoices });
 
   var telegramChoices = ["🎛️ 统一出口"];
   for (var ti = 0; ti < regionDefs.length; ti++) addExisting(telegramChoices, regionDefs[ti].label);
-  addIf(telegramChoices, "🌐 代理访问");
   push({ name: "📲 电报消息", type: "select", proxies: telegramChoices });
 
   // 公司两类：公司直连锁直连；公司内容默认代理（公司网阻断类），可切直连。
   push({ name: "🏢 公司直连", type: "select", proxies: ["DIRECT"] });
-  push({ name: "💼 公司内容", type: "select", proxies: ["🎛️ 统一出口", "🌐 代理访问", "DIRECT"] });
+  push({ name: "💼 公司内容", type: "select", proxies: ["🎛️ 统一出口", "DIRECT"] });
   push({ name: "💰 金融证券", type: "select", proxies: ["DIRECT"] });
   push({ name: "🎯 国内直连", type: "select", proxies: ["DIRECT"] });
 
   // DNS 防泄露与广告拦截（JS 必须保留）。
-  var dnsChoices = ["🌐 代理访问"];
+  var dnsChoices = ["🎛️ 统一出口"];
   addExisting(dnsChoices, "🇯🇵 日本");
   addExisting(dnsChoices, "🇸🇬 新加坡");
   addExisting(dnsChoices, "🇺🇸 美国");
