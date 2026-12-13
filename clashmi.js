@@ -1,6 +1,6 @@
 /*
  * Clash Mi / Mihomo｜节点 DNS 兼容与 DoH 修订版
- * 版本：2026.12.13-clash-client-v3.7（原 2026.11.05-node-dns-doh-x-v1，2026-12-11 适配 Clash-Client）
+ * 版本：2026.12.13-clash-client-v3.8（原 2026.11.05-node-dns-doh-x-v1，2026-12-11 适配 Clash-Client）
  *
  * 设计原则：
  * - 机场提供节点及其必需的节点 DNS；普通网站策略由脚本接管；
@@ -11,7 +11,7 @@
  * - 未经实机验收，不得作为生产配置。
  */
 
-var TEMPLATE_VERSION = "2026.12.13-clash-client-v3.7";
+var TEMPLATE_VERSION = "2026.12.13-clash-client-v3.8";
 
 // =========================
 // 可调参数
@@ -522,6 +522,30 @@ function buildRules() {
     "DOMAIN-SUFFIX,servicewechat.com,🏢 公司直连",
     "DOMAIN-SUFFIX,mail.hithium.com,🏢 公司直连",
 
+    // 金融证券 / 银行 / 支付。
+    "DOMAIN-SUFFIX,eastmoney.com,💰 金融证券",
+    "DOMAIN-SUFFIX,dfcfw.com,💰 金融证券",
+    "DOMAIN-SUFFIX,1234567.com.cn,💰 金融证券",
+    "DOMAIN-SUFFIX,10jqka.com.cn,💰 金融证券",
+    "DOMAIN-SUFFIX,xueqiu.com,💰 金融证券",
+    "DOMAIN-SUFFIX,hs.net,💰 金融证券",
+    "DOMAIN-SUFFIX,alipay.com,💰 金融证券",
+    "DOMAIN-SUFFIX,alipayobjects.com,💰 金融证券",
+    "DOMAIN-SUFFIX,antgroup.com,💰 金融证券",
+    "DOMAIN-SUFFIX,antfin-inc.com,💰 金融证券",
+    "DOMAIN-SUFFIX,cmbchina.com,💰 金融证券",
+    "DOMAIN-SUFFIX,icbc.com.cn,💰 金融证券",
+    "DOMAIN-SUFFIX,ccb.com,💰 金融证券",
+    "DOMAIN-SUFFIX,boc.cn,💰 金融证券",
+    "DOMAIN-SUFFIX,abchina.com,💰 金融证券",
+    "DOMAIN-SUFFIX,bankcomm.com,💰 金融证券",
+    "DOMAIN-SUFFIX,psbc.com,💰 金融证券",
+    "DOMAIN-SUFFIX,pingan.com,💰 金融证券",
+    "DOMAIN-SUFFIX,unionpay.com,💰 金融证券",
+    "DOMAIN-SUFFIX,unionpayintl.com,💰 金融证券",
+    "DOMAIN-SUFFIX,95516.com,💰 金融证券",
+    "DOMAIN-SUFFIX,tenpay.com,💰 金融证券",
+
     // UU 远程：走代理会被拦截，强制直连（2026-12-11 实测）。
     "PROCESS-NAME,UURemoteServer,DIRECT",
     "PROCESS-NAME,UURemote,DIRECT",
@@ -545,28 +569,6 @@ function buildRules() {
     "IP-CIDR,185.148.13.76/32,DIRECT,no-resolve",
     "IP-CIDR,185.148.13.30/32,DIRECT,no-resolve",
 
-    // 金融证券 / 银行 / 支付。
-    "DOMAIN-SUFFIX,eastmoney.com,💰 金融证券",
-    "DOMAIN-SUFFIX,1234567.com.cn,💰 金融证券",
-    "DOMAIN-SUFFIX,10jqka.com.cn,💰 金融证券",
-    "DOMAIN-SUFFIX,xueqiu.com,💰 金融证券",
-    "DOMAIN-SUFFIX,hs.net,💰 金融证券",
-    "DOMAIN-SUFFIX,alipay.com,💰 金融证券",
-    "DOMAIN-SUFFIX,alipayobjects.com,💰 金融证券",
-    "DOMAIN-SUFFIX,antgroup.com,💰 金融证券",
-    "DOMAIN-SUFFIX,antfin-inc.com,💰 金融证券",
-    "DOMAIN-SUFFIX,cmbchina.com,💰 金融证券",
-    "DOMAIN-SUFFIX,icbc.com.cn,💰 金融证券",
-    "DOMAIN-SUFFIX,ccb.com,💰 金融证券",
-    "DOMAIN-SUFFIX,boc.cn,💰 金融证券",
-    "DOMAIN-SUFFIX,abchina.com,💰 金融证券",
-    "DOMAIN-SUFFIX,bankcomm.com,💰 金融证券",
-    "DOMAIN-SUFFIX,psbc.com,💰 金融证券",
-    "DOMAIN-SUFFIX,pingan.com,💰 金融证券",
-    "DOMAIN-SUFFIX,unionpay.com,💰 金融证券",
-    "DOMAIN-SUFFIX,unionpayintl.com,💰 金融证券",
-    "DOMAIN-SUFFIX,95516.com,💰 金融证券",
-    "DOMAIN-SUFFIX,tenpay.com,💰 金融证券",
 
     // AI：显式规则在大规则集前，避免 Google 泛规则抢先命中。
     "DOMAIN-SUFFIX,chatgpt.com,🤖 AI专属",
