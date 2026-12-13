@@ -1,6 +1,6 @@
 /*
  * Clash Mi / Mihomo｜节点 DNS 兼容与 DoH 修订版
- * 版本：2026.12.13-clash-client-v3.3（原 2026.11.05-node-dns-doh-x-v1，2026-12-11 适配 Clash-Client）
+ * 版本：2026.12.13-clash-client-v3.4（原 2026.11.05-node-dns-doh-x-v1，2026-12-11 适配 Clash-Client）
  *
  * 设计原则：
  * - 机场提供节点及其必需的节点 DNS；普通网站策略由脚本接管；
@@ -11,7 +11,7 @@
  * - 未经实机验收，不得作为生产配置。
  */
 
-var TEMPLATE_VERSION = "2026.12.13-clash-client-v3.3";
+var TEMPLATE_VERSION = "2026.12.13-clash-client-v3.4";
 
 // =========================
 // 可调参数
@@ -474,7 +474,8 @@ function buildDns() {
       "mygcns.mobaiemby.site": directDns,
       "a.mobaiemby.site": remoteDns,
       "m.20269909.xyz": remoteDns,
-      "rule-set:ai-domain,tiktok-domain,telegram-domain,google-domain,youtube-domain,netflix-domain,disney-domain,primevideo-domain,hbo-domain": remoteDns
+      "rule-set:ai-domain,openai-domain,anthropic-domain,gemini-domain,xai-domain,copilot-domain,cursor-domain,perplexity-domain,huggingface-domain,elevenlabs-domain,manus-domain,windsurf-domain,groq-domain,poe-domain,meta-ai-domain,tiktok-domain,telegram-domain,google-domain,youtube-domain,netflix-domain,disney-domain,primevideo-domain,hbo-domain": remoteDns,
+      "+.muse.ai,+.midjourney.com,+.replicate.com,+.runwayml.com,+.suno.com,+.openrouter.ai": remoteDns
     }
   };
 }
@@ -885,8 +886,8 @@ function main(config) {
   addIf(tiktokChoices, "🫴 手动选择");
   push({ name: "🌍 TikTok", type: "select", proxies: tiktokChoices });
 
-  push({ name: "🍎 苹果服务", type: "select", proxies: baseChoices().concat(["DIRECT"]) });
-  push({ name: "☁️ 微软服务", type: "select", proxies: baseChoices().concat(["DIRECT"]) });
+  push({ name: "🍎 苹果服务", type: "select", proxies: ["DIRECT"].concat(baseChoices()) });
+  push({ name: "☁️ 微软服务", type: "select", proxies: ["DIRECT"].concat(baseChoices()) });
 
   var videoChoices = ["🎛️ 统一出口"];
   addExisting(videoChoices, "🇯🇵 日本");
