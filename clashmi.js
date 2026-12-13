@@ -1,6 +1,6 @@
 /*
  * Clash Mi / Mihomo｜节点 DNS 兼容与 DoH 修订版
- * 版本：2026.12.11-clash-client-v2（原 2026.11.05-node-dns-doh-x-v1，2026-12-11 适配 Clash-Client）
+ * 版本：2026.12.13-clash-client-v3（原 2026.11.05-node-dns-doh-x-v1，2026-12-11 适配 Clash-Client）
  *
  * 设计原则：
  * - 机场提供节点及其必需的节点 DNS；普通网站策略由脚本接管；
@@ -11,14 +11,14 @@
  * - 未经实机验收，不得作为生产配置。
  */
 
-var TEMPLATE_VERSION = "2026.12.11-clash-client-v2";
+var TEMPLATE_VERSION = "2026.12.13-clash-client-v3";
 
 // =========================
 // 可调参数
 // =========================
 var SETTINGS = {
   ipv6: false,
-  blockAds: true,
+  blockAds: false,
   healthUrl: "https://www.gstatic.com/generate_204",
   healthInterval: 1800,
   healthTimeout: 5000,
@@ -555,6 +555,11 @@ function buildRules() {
     "DOMAIN-SUFFIX,perplexity.com,🤖 AI专属",
     "DOMAIN-SUFFIX,grok.com,🤖 AI专属",
     "DOMAIN-SUFFIX,x.ai,🤖 AI专属",
+    "DOMAIN-SUFFIX,cursor.com,🤖 AI专属",
+    "DOMAIN-SUFFIX,cursor.sh,🤖 AI专属",
+    "DOMAIN-SUFFIX,githubcopilot.com,🤖 AI专属",
+    "DOMAIN-SUFFIX,kimi.com,🤖 AI专属",
+    "DOMAIN-SUFFIX,moonshot.cn,🤖 AI专属",
     "RULE-SET,ai-domain,🤖 AI专属",
 
     // TikTok：Mihomo 不支持 USER-AGENT；先处理明确海外 TikTok 域名。
@@ -576,32 +581,44 @@ function buildRules() {
     "DOMAIN-KEYWORD,byteoversea,🌍 TikTok",
     "RULE-SET,tiktok-domain,🌍 TikTok",
 
-    // 飞书办公。
-    "DOMAIN-SUFFIX,larksuite.com,🏢 飞书办公",
-    "DOMAIN-SUFFIX,larksuitecdn.com,🏢 飞书办公",
-    "DOMAIN-SUFFIX,bdurl.net,🏢 飞书办公",
-    "DOMAIN-SUFFIX,toutiaocloud.com,🏢 飞书办公",
-    "RULE-SET,feishu-domain,🏢 飞书办公",
+    // 公司直连：飞书 / 微信等聊天软件、公司邮箱，全部锁直连（2026-12-13 用户定）。
+    "DOMAIN-SUFFIX,larksuite.com,🏢 公司直连",
+    "DOMAIN-SUFFIX,larksuitecdn.com,🏢 公司直连",
+    "DOMAIN-SUFFIX,feishu.cn,🏢 公司直连",
+    "DOMAIN-SUFFIX,feishucdn.com,🏢 公司直连",
+    "DOMAIN-SUFFIX,bdurl.net,🏢 公司直连",
+    "DOMAIN-SUFFIX,toutiaocloud.com,🏢 公司直连",
+    "RULE-SET,feishu-domain,🏢 公司直连",
+    "DOMAIN-SUFFIX,weixin.qq.com,🏢 公司直连",
+    "DOMAIN-SUFFIX,wx.qq.com,🏢 公司直连",
+    "DOMAIN-SUFFIX,wechat.com,🏢 公司直连",
+    "DOMAIN-SUFFIX,servicewechat.com,🏢 公司直连",
+    "DOMAIN-SUFFIX,mail.hithium.com,🏢 公司直连",
 
-    // 红果剧集 / 抖音：与小火箭 V4.7 一致，默认走代理（2026-12-11 从公司内容移出并补齐）。
-    "DOMAIN-SUFFIX,fqnovel.com,🍅 红果剧集",
-    "DOMAIN-SUFFIX,zijieapi.com,🍅 红果剧集",
-    "DOMAIN-SUFFIX,qznovelvod.com,🍅 红果剧集",
-    "DOMAIN-SUFFIX,snssdk.com,🍅 红果剧集",
-    "DOMAIN-SUFFIX,byteimg.com,🍅 红果剧集",
-    "DOMAIN-SUFFIX,bytecdn.cn,🍅 红果剧集",
-    "DOMAIN-SUFFIX,douyin.com,🍅 红果剧集",
-    "DOMAIN-SUFFIX,iesdouyin.com,🍅 红果剧集",
-    "DOMAIN-SUFFIX,douyincdn.com,🍅 红果剧集",
-    "DOMAIN-SUFFIX,douyinpic.com,🍅 红果剧集",
-    "DOMAIN-SUFFIX,douyinstatic.com,🍅 红果剧集",
-    "DOMAIN-SUFFIX,douyinvod.com,🍅 红果剧集",
-    "DOMAIN-SUFFIX,idouyinvod.com,🍅 红果剧集",
-    "DOMAIN-KEYWORD,douyin,🍅 红果剧集",
-    "RULE-SET,douyin-domain,🍅 红果剧集",
+    // 国内 AI / 证书验证：直连。
+    "DOMAIN-SUFFIX,deepseek.com,🎯 国内直连",
+    "DOMAIN-SUFFIX,doubao.com,🎯 国内直连",
+    "DOMAIN-SUFFIX,ocsp.digicert.cn,🎯 国内直连",
 
-    // 公司内容：公司网络实测被拦截域名（2026-08-09）。
-    // 默认 DIRECT（家/其他网络正常直连）；到公司网络手动把组切到 🌐 代理访问 绕过拦截。
+    // 公司内容（代理类）：公司网络阻断、需要代理访问的全部放这里（2026-12-13 用户定）。
+    // 红果 / 抖音 / 汽水（汽水挂 douyin.com 下，已覆盖）。
+    "DOMAIN-SUFFIX,fqnovel.com,💼 公司内容",
+    "DOMAIN-SUFFIX,zijieapi.com,💼 公司内容",
+    "DOMAIN-SUFFIX,qznovelvod.com,💼 公司内容",
+    "DOMAIN-SUFFIX,snssdk.com,💼 公司内容",
+    "DOMAIN-SUFFIX,byteimg.com,💼 公司内容",
+    "DOMAIN-SUFFIX,bytecdn.cn,💼 公司内容",
+    "DOMAIN-SUFFIX,douyin.com,💼 公司内容",
+    "DOMAIN-SUFFIX,iesdouyin.com,💼 公司内容",
+    "DOMAIN-SUFFIX,douyincdn.com,💼 公司内容",
+    "DOMAIN-SUFFIX,douyinpic.com,💼 公司内容",
+    "DOMAIN-SUFFIX,douyinstatic.com,💼 公司内容",
+    "DOMAIN-SUFFIX,douyinvod.com,💼 公司内容",
+    "DOMAIN-SUFFIX,idouyinvod.com,💼 公司内容",
+    "DOMAIN-KEYWORD,douyin,💼 公司内容",
+    "RULE-SET,douyin-domain,💼 公司内容",
+
+    // 被公司网络拦截的邮箱 / 头条 / 西瓜 / B站 / 酷狗（2026-08-09 实测 + 2026-12-13 补）。
     "DOMAIN-SUFFIX,mail.qq.com,💼 公司内容",
     "DOMAIN-SUFFIX,qqmail.com,💼 公司内容",
     "DOMAIN-SUFFIX,foxmail.com,💼 公司内容",
@@ -617,6 +634,10 @@ function buildRules() {
     "DOMAIN-SUFFIX,ixigua.com,💼 公司内容",
     "DOMAIN-SUFFIX,ixiguavideo.com,💼 公司内容",
     "DOMAIN-SUFFIX,bilibili.com,💼 公司内容",
+    "DOMAIN-SUFFIX,bilivideo.com,💼 公司内容",
+    "DOMAIN-SUFFIX,hdslb.com,💼 公司内容",
+    "DOMAIN-SUFFIX,kugou.com,💼 公司内容",
+    "DOMAIN-SUFFIX,kugou.cn,💼 公司内容",
 
     // App Store 定向验证：Apple CN 集合与通用 Apple 集合均进入苹果服务组，
     // 以便一个“🍎 苹果服务”选择覆盖两类 Apple 请求；Microsoft CN 仍保持直连。
@@ -832,7 +853,6 @@ function main(config) {
   addIf(tiktokChoices, "🫴 手动选择");
   push({ name: "🌍 TikTok", type: "select", proxies: tiktokChoices });
 
-  push({ name: "🍅 红果剧集", type: "select", proxies: ["🎛️ 统一出口", "🌐 代理访问", "DIRECT", "💼 公司内容"] });
   push({ name: "🍎 苹果服务", type: "select", proxies: baseChoices().concat(["DIRECT"]) });
   push({ name: "☁️ 微软服务", type: "select", proxies: baseChoices().concat(["DIRECT"]) });
 
@@ -859,9 +879,9 @@ function main(config) {
   addIf(telegramChoices, "🌐 代理访问");
   push({ name: "📲 电报消息", type: "select", proxies: telegramChoices });
 
-  // 直连组：飞书/金融/国内只走直连；公司内容默认直连、可切代理。
-  push({ name: "🏢 飞书办公", type: "select", proxies: ["DIRECT"] });
-  push({ name: "💼 公司内容", type: "select", proxies: ["DIRECT", "🌐 代理访问", "🎛️ 统一出口"] });
+  // 公司两类：公司直连锁直连；公司内容默认代理（公司网阻断类），可切直连。
+  push({ name: "🏢 公司直连", type: "select", proxies: ["DIRECT"] });
+  push({ name: "💼 公司内容", type: "select", proxies: ["🎛️ 统一出口", "🌐 代理访问", "DIRECT"] });
   push({ name: "💰 金融证券", type: "select", proxies: ["DIRECT"] });
   push({ name: "🎯 国内直连", type: "select", proxies: ["DIRECT"] });
 
@@ -872,7 +892,7 @@ function main(config) {
   addExisting(dnsChoices, "🇺🇸 美国");
   addIf(dnsChoices, "🫴 手动选择");
   push({ name: "🛡️ DNS防泄露", type: "select", proxies: dnsChoices });
-  push({ name: "🛑 广告拦截", type: "select", proxies: ["REJECT", "DIRECT"] });
+  if (SETTINGS.blockAds) push({ name: "🛑 广告拦截", type: "select", proxies: ["REJECT", "DIRECT"] });
 
   // 接管机场策略、DNS、规则与规则集；保留机场节点与 proxy-providers。
   config["proxy-groups"] = groups;
