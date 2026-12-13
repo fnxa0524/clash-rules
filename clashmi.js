@@ -11,7 +11,7 @@
  * - 未经实机验收，不得作为生产配置。
  */
 
-var TEMPLATE_VERSION = "2026.12.13-clash-client-v3.1";
+var TEMPLATE_VERSION = "2026.12.13-clash-client-v3.3";
 
 // =========================
 // 可调参数
