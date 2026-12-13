@@ -1,6 +1,6 @@
 /*
  * Clash Mi / Mihomo｜节点 DNS 兼容与 DoH 修订版
- * 版本：2026.12.13-clash-client-v3.5（原 2026.11.05-node-dns-doh-x-v1，2026-12-11 适配 Clash-Client）
+ * 版本：2026.12.13-clash-client-v3.6（原 2026.11.05-node-dns-doh-x-v1，2026-12-11 适配 Clash-Client）
  *
  * 设计原则：
  * - 机场提供节点及其必需的节点 DNS；普通网站策略由脚本接管；
@@ -11,7 +11,7 @@
  * - 未经实机验收，不得作为生产配置。
  */
 
-var TEMPLATE_VERSION = "2026.12.13-clash-client-v3.5";
+var TEMPLATE_VERSION = "2026.12.13-clash-client-v3.6";
 
 // =========================
 // 可调参数
@@ -676,13 +676,12 @@ function buildRules() {
     "DOMAIN-SUFFIX,kugou.com,💼 公司内容",
     "DOMAIN-SUFFIX,kugou.cn,💼 公司内容",
 
-    // App Store 定向验证：Apple CN 集合与通用 Apple 集合均进入苹果服务组，
-    // 以便一个“🍎 苹果服务”选择覆盖两类 Apple 请求；Microsoft CN 仍保持直连。
-    "RULE-SET,apple-cn-domain,🍎 苹果服务",
-    "RULE-SET,microsoft-cn-domain,🎯 国内直连",
-    "RULE-SET,apple-domain,🍎 苹果服务",
-    "RULE-SET,microsoft-domain,☁️ 微软服务",
-    "RULE-SET,onedrive-domain,☁️ 微软服务",
+    // 苹果 / 微软：公司网络阻断，全部进公司内容走代理（2026-12-13 用户定）。
+    "RULE-SET,apple-cn-domain,💼 公司内容",
+    "RULE-SET,microsoft-cn-domain,💼 公司内容",
+    "RULE-SET,apple-domain,💼 公司内容",
+    "RULE-SET,microsoft-domain,💼 公司内容",
+    "RULE-SET,onedrive-domain,💼 公司内容",
 
     // 视频 / 流媒体。
     "DOMAIN-SUFFIX,music.youtube.com,📺 视频服务",
@@ -886,8 +885,6 @@ function main(config) {
   addIf(tiktokChoices, "🫴 手动选择");
   push({ name: "🌍 TikTok", type: "select", proxies: tiktokChoices });
 
-  push({ name: "🍎 苹果服务", type: "select", proxies: baseChoices().concat(["DIRECT"]) });
-  push({ name: "☁️ 微软服务", type: "select", proxies: baseChoices().concat(["DIRECT"]) });
 
   var videoChoices = ["🎛️ 统一出口"];
   addExisting(videoChoices, "🇯🇵 日本");
