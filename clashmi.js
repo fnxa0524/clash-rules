@@ -1,6 +1,6 @@
 /*
  * Clash Mi / Mihomo｜节点 DNS 兼容与 DoH 修订版
- * 版本：2026.12.13-clash-client-v3.1（原 2026.11.05-node-dns-doh-x-v1，2026-12-11 适配 Clash-Client）
+ * 版本：2026.12.13-clash-client-v3.2（原 2026.11.05-node-dns-doh-x-v1，2026-12-11 适配 Clash-Client）
  *
  * 设计原则：
  * - 机场提供节点及其必需的节点 DNS；普通网站策略由脚本接管；
@@ -258,6 +258,20 @@ function buildRuleProviders() {
 
     "cloudflare": mrsDomain("cloudflare", "cloudflare"),
     "ai-domain": mrsDomain("ai-domain", "category-ai-!cn"),
+    "ai-cn-domain": mrsDomain("ai-cn-domain", "category-ai-cn"),
+    "openai-domain": mrsDomain("openai-domain", "openai"),
+    "anthropic-domain": mrsDomain("anthropic-domain", "anthropic"),
+    "gemini-domain": mrsDomain("gemini-domain", "google-gemini"),
+    "xai-domain": mrsDomain("xai-domain", "xai"),
+    "copilot-domain": mrsDomain("copilot-domain", "github-copilot"),
+    "cursor-domain": mrsDomain("cursor-domain", "cursor"),
+    "perplexity-domain": mrsDomain("perplexity-domain", "perplexity"),
+    "huggingface-domain": mrsDomain("huggingface-domain", "huggingface"),
+    "elevenlabs-domain": mrsDomain("elevenlabs-domain", "elevenlabs"),
+    "manus-domain": mrsDomain("manus-domain", "manus"),
+    "windsurf-domain": mrsDomain("windsurf-domain", "windsurf"),
+    "groq-domain": mrsDomain("groq-domain", "groq"),
+    "poe-domain": mrsDomain("poe-domain", "poe"),
     "tiktok-domain": mrsDomain("tiktok-domain", "tiktok"),
     "douyin-domain": mrsDomain("douyin-domain", "douyin"),
     "feishu-domain": mrsDomain("feishu-domain", "feishu"),
@@ -560,7 +574,26 @@ function buildRules() {
     "DOMAIN-SUFFIX,githubcopilot.com,🤖 AI专属",
     "DOMAIN-SUFFIX,kimi.com,🤖 AI专属",
     "DOMAIN-SUFFIX,moonshot.cn,🤖 AI专属",
+    "DOMAIN-SUFFIX,midjourney.com,🤖 AI专属",
+    "DOMAIN-SUFFIX,replicate.com,🤖 AI专属",
+    "DOMAIN-SUFFIX,runwayml.com,🤖 AI专属",
+    "DOMAIN-SUFFIX,suno.com,🤖 AI专属",
+    "DOMAIN-SUFFIX,openrouter.ai,🤖 AI专属",
+    "RULE-SET,openai-domain,🤖 AI专属",
+    "RULE-SET,anthropic-domain,🤖 AI专属",
+    "RULE-SET,gemini-domain,🤖 AI专属",
+    "RULE-SET,xai-domain,🤖 AI专属",
+    "RULE-SET,copilot-domain,🤖 AI专属",
+    "RULE-SET,cursor-domain,🤖 AI专属",
+    "RULE-SET,perplexity-domain,🤖 AI专属",
+    "RULE-SET,huggingface-domain,🤖 AI专属",
+    "RULE-SET,elevenlabs-domain,🤖 AI专属",
+    "RULE-SET,manus-domain,🤖 AI专属",
+    "RULE-SET,windsurf-domain,🤖 AI专属",
+    "RULE-SET,groq-domain,🤖 AI专属",
+    "RULE-SET,poe-domain,🤖 AI专属",
     "RULE-SET,ai-domain,🤖 AI专属",
+    "RULE-SET,ai-cn-domain,🎯 国内直连",
 
     // TikTok：Mihomo 不支持 USER-AGENT；先处理明确海外 TikTok 域名。
     "DOMAIN-SUFFIX,tiktok.com,🌍 TikTok",
