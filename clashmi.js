@@ -1,6 +1,6 @@
 /*
  * Clash Mi / Mihomo｜节点 DNS 兼容与 DoH 修订版
- * 版本：2026.12.15-clash-client-v3.9（原 2026.11.05-node-dns-doh-x-v1，2026-12-11 适配 Clash-Client）
+ * 版本：2026.12.15-clash-client-v3.10（原 2026.11.05-node-dns-doh-x-v1，2026-12-11 适配 Clash-Client）
  *
  * 设计原则：
  * - 机场提供节点及其必需的节点 DNS；普通网站策略由脚本接管；
@@ -11,7 +11,7 @@
  * - 未经实机验收，不得作为生产配置。
  */
 
-var TEMPLATE_VERSION = "2026.12.15-clash-client-v3.9";
+var TEMPLATE_VERSION = "2026.12.15-clash-client-v3.10";
 
 // =========================
 // 可调参数
@@ -861,6 +861,7 @@ function main(config) {
     var arr = ["🎛️ 统一出口", "♻️ 全局优先"];
     for (var i = 0; i < regionDefs.length; i++) addExisting(arr, regionDefs[i].label);
     for (var j = 0; j < ispDefs.length; j++) addExisting(arr, ispDefs[j].label);
+    addExisting(arr, "⭐ 优选域名");
     addExisting(arr, "🌐 其他节点");
     addIf(arr, "🫴 手动选择");
     return arr;
@@ -883,12 +884,17 @@ function main(config) {
   if (providerPresent || otherNodes.length > 0) {
     push(fallbackGroup("🌐 其他节点", otherNodes, providerPresent, null, otherExclude));
   }
+  var youxuanNodes = filterNodes(allNodes, "^优选-");
+  if (providerPresent || youxuanNodes.length > 0) {
+    push(fallbackGroup("⭐ 优选域名", youxuanNodes, providerPresent, "^优选-", INFO_RE));
+  }
   push(selectNodeGroup("🫴 手动选择", [], allNodes, providerPresent, null, INFO_RE));
 
   // 总控组：改这里一个地方，下面业务组跟着变（与小火箭一致）。
   var masterChoices = ["♻️ 全局优先"];
   for (var mi = 0; mi < regionDefs.length; mi++) addExisting(masterChoices, regionDefs[mi].label);
   for (var mj = 0; mj < ispDefs.length; mj++) addExisting(masterChoices, ispDefs[mj].label);
+  addExisting(masterChoices, "⭐ 优选域名");
   addExisting(masterChoices, "🌐 其他节点");
   addIf(masterChoices, "🫴 手动选择");
   push({ name: "🎛️ 统一出口", type: "select", proxies: masterChoices });
