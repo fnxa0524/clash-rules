@@ -1,6 +1,6 @@
 /*
  * Clash Mi / Mihomo｜节点 DNS 兼容与 DoH 修订版
- * 版本：2026.12.13-clash-client-v3.8（原 2026.11.05-node-dns-doh-x-v1，2026-12-11 适配 Clash-Client）
+ * 版本：2026.12.15-clash-client-v3.9（原 2026.11.05-node-dns-doh-x-v1，2026-12-11 适配 Clash-Client）
  *
  * 设计原则：
  * - 机场提供节点及其必需的节点 DNS；普通网站策略由脚本接管；
@@ -11,7 +11,7 @@
  * - 未经实机验收，不得作为生产配置。
  */
 
-var TEMPLATE_VERSION = "2026.12.13-clash-client-v3.8";
+var TEMPLATE_VERSION = "2026.12.15-clash-client-v3.9";
 
 // =========================
 // 可调参数
@@ -36,7 +36,13 @@ var REGION_RE = {
   KR: "(🇰🇷|韩国|韓國|首尔|首爾|South\\s*Korea|Korea|Seoul|\\b(KR|KOR|ICN)([0-9]+)?\\b)",
   US: "(🇺🇸|美国|美國|美西|美东|美東|洛杉矶|洛杉磯|圣何塞|聖何塞|硅谷|矽谷|西雅图|西雅圖|达拉斯|達拉斯|纽约|紐約|芝加哥|Chicago|Los\\s*Angeles|San\\s*Jose|Seattle|Dallas|New\\s*York|United\\s*States|\\b(US|USA|LAX|SJC|SFO|SEA|JFK|ORD|DFW|IAD|ATL|MIA)([0-9]+)?\\b)",
   SG: "(🇸🇬|新加坡|狮城|獅城|Singapore|\\b(SG|SGP|SIN|XSP)([0-9]+)?\\b)",
-  TW: "(🇹🇼|台湾|臺灣|台北|臺北|新北|高雄|Taiwan|Taipei|\\b(TW|TWN|TPE|TSA|KHH)([0-9]+)?\\b)"
+  TW: "(🇹🇼|台湾|臺灣|台北|臺北|新北|高雄|Taiwan|Taipei|\\b(TW|TWN|TPE|TSA|KHH)([0-9]+)?\\b)",
+  DE: "(🇩🇪|德国|德國|法兰克福|法蘭克福|Germany|Frankfurt|Berlin|\\b(DE|GER|FRA)([0-9]+)?\\b)",
+  MY: "(🇲🇾|马来西亚|馬來西亞|吉隆坡|Malaysia|Kuala\\s*Lumpur|\\b(MY|MYS|KUL)([0-9]+)?\\b)",
+  AU: "(🇦🇺|澳大利亚|澳大利亞|澳洲|悉尼|墨尔本|墨爾本|Australia|Sydney|Melbourne|\\b(AU|AUS|SYD|MEL)([0-9]+)?\\b)",
+  GB: "(🇬🇧|英国|英國|伦敦|倫敦|United\\s*Kingdom|London|\\b(GB|GBR|LHR)([0-9]+)?\\b)",
+  NL: "(🇳🇱|荷兰|荷蘭|阿姆斯特丹|Netherlands|Amsterdam|\\b(NL|NLD|AMS)([0-9]+)?\\b)",
+  CA: "(🇨🇦|加拿大|多伦多|多倫多|温哥华|溫哥華|Canada|Toronto|Vancouver|\\b(CA|CAN|YYZ|YVR)([0-9]+)?\\b)"
 };
 
 var INFO_RE = "(剩余|剩餘|流量|到期|官网|官網|套餐|重置|公告|客服|订阅|訂閱|机场|機場|工单|工單|邀请|邀請|返利|通知|频道|頻道|Traffic|Expire|Remaining|Reset|Subscribe|Subscription|Official|Website|Channel|Author|Email)";
@@ -96,7 +102,10 @@ function hasProviders(config) {
 function hasAnyRegion(name) {
   return regexMatch(name, REGION_RE.HK) || regexMatch(name, REGION_RE.JP) ||
     regexMatch(name, REGION_RE.KR) || regexMatch(name, REGION_RE.US) ||
-    regexMatch(name, REGION_RE.SG) || regexMatch(name, REGION_RE.TW);
+    regexMatch(name, REGION_RE.SG) || regexMatch(name, REGION_RE.TW) ||
+    regexMatch(name, REGION_RE.DE) || regexMatch(name, REGION_RE.MY) ||
+    regexMatch(name, REGION_RE.AU) || regexMatch(name, REGION_RE.GB) ||
+    regexMatch(name, REGION_RE.NL) || regexMatch(name, REGION_RE.CA);
 }
 
 // 运营商与地区代码：节点名没字样时，用服务器地址/SNI 里的代码段匹配（如 hk01、jp-tokyo、ct 段）。
@@ -111,7 +120,13 @@ var REGION_CODES = {
   KR: ["kr", "kor", "icn", "seoul", "korea"],
   US: ["us", "usa", "lax", "sjc", "sfo", "sea", "jfk", "ord", "dfw", "iad", "atl", "mia", "chicago", "seattle", "dallas"],
   SG: ["sg", "sgp", "sin", "xsp", "singapore"],
-  TW: ["tw", "twn", "tpe", "tsa", "khh", "taipei", "taiwan"]
+  TW: ["tw", "twn", "tpe", "tsa", "khh", "taipei", "taiwan"],
+  DE: ["de", "ger", "fra", "frankfurt", "berlin", "germany"],
+  MY: ["my", "mys", "kul", "malaysia"],
+  AU: ["au", "aus", "syd", "mel", "sydney", "melbourne", "australia"],
+  GB: ["gb", "gbr", "lhr", "london"],
+  NL: ["nl", "nld", "ams", "amsterdam", "netherlands"],
+  CA: ["ca", "can", "yyz", "yvr", "toronto", "vancouver", "canada"]
 };
 var ISP_CODES = {
   CT: ["ct", "telecom"],
@@ -799,7 +814,13 @@ function main(config) {
     { key: "US", label: "🇺🇸 美国" },
     { key: "HK", label: "🇭🇰 香港" },
     { key: "TW", label: "🇹🇼 台湾" },
-    { key: "KR", label: "🇰🇷 韩国" }
+    { key: "KR", label: "🇰🇷 韩国" },
+    { key: "DE", label: "🇩🇪 德国" },
+    { key: "MY", label: "🇲🇾 马来西亚" },
+    { key: "AU", label: "🇦🇺 澳大利亚" },
+    { key: "GB", label: "🇬🇧 英国" },
+    { key: "NL", label: "🇳🇱 荷兰" },
+    { key: "CA", label: "🇨🇦 加拿大" }
   ];
   var ispDefs = [
     { key: "CT", label: "📡 电信优先" },
@@ -858,7 +879,7 @@ function main(config) {
     if (!providerPresent && ispMembers[idf.key].length === 0) continue;
     push(fallbackGroup(idf.label, ispMembers[idf.key], providerPresent, ISP_RE[idf.key], INFO_RE));
   }
-  var otherExclude = INFO_RE + "|" + REGION_RE.HK + "|" + REGION_RE.JP + "|" + REGION_RE.KR + "|" + REGION_RE.US + "|" + REGION_RE.SG + "|" + REGION_RE.TW + "|" + ISP_RE.CT + "|" + ISP_RE.CM + "|" + ISP_RE.CU;
+  var otherExclude = INFO_RE + "|" + REGION_RE.HK + "|" + REGION_RE.JP + "|" + REGION_RE.KR + "|" + REGION_RE.US + "|" + REGION_RE.SG + "|" + REGION_RE.TW + "|" + REGION_RE.DE + "|" + REGION_RE.MY + "|" + REGION_RE.AU + "|" + REGION_RE.GB + "|" + REGION_RE.NL + "|" + REGION_RE.CA + "|" + ISP_RE.CT + "|" + ISP_RE.CM + "|" + ISP_RE.CU;
   if (providerPresent || otherNodes.length > 0) {
     push(fallbackGroup("🌐 其他节点", otherNodes, providerPresent, null, otherExclude));
   }
